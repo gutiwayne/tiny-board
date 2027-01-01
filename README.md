@@ -1,64 +1,63 @@
-# FUTO Keyboard
+# Tiny Board
 
-The goal is to make a good modern keyboard that stays offline and doesn't spy on you. This keyboard is a fork of [LatinIME, The Android Open-Source Keyboard](https://android.googlesource.com/platform/packages/inputmethods/LatinIME), with significant changes made to it.
+**A private Android keyboard with voice typing powered by [TinyASR](https://github.com/dkaraush/tinyasr), Telegram's open-source speech recognition. Everything runs on your phone.**
 
-Check out the [FUTO Keyboard website](https://keyboard.futo.tech/) for downloads and more information.
+Speak in Spanish or English and the text is written on the device. The keyboard cannot send your voice or what you type anywhere: it **does not have the Internet permission**, so Android does not let it connect.
 
-The code is licensed under the [FUTO Source First License 1.1](LICENSE.md).
+[<img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="54">](https://github.com/gutiwayne/tiny-board/releases/latest)
+[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/gutiwayne/tiny-board)
 
-## Nightly builds
+## Privacy
 
-Usually, a build close to the current master is available at [https://dl.keyboard.futo.org/nightly.apk](https://dl.keyboard.futo.org/nightly.apk). Read more about it here: https://docs.keyboard.futo.tech/improvements/nightly
+- **No connection.** There is no Internet permission in the app. You can check it in the Android settings or in the APK.
+- **No third parties.** No servers, accounts, ads, analytics or trackers.
+- **Voice stays on the phone.** The TinyASR model, from [Telegram's page on Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR), is inside the APK, so dictation works from the first minute, even in airplane mode.
+- **Public code.** You can read it, change it and build it yourself. Releases are built from this repository by GitHub Actions and come with a checksum.
 
-The "Check for updates manually" button in the nightly build will check against the latest nightly, allowing you to get updated this way. It's recommended to check it once immediately after first installation in case an older version got downloaded due to CDN cache.
+Some buttons, such as the ones to get more dictionaries or to pay FUTO, open a web page in your browser. Nothing is opened unless you tap them.
 
-## Issue tracking and contributing
+## Where it comes from
 
-Please check the GitHub repository to report issues: [https://github.com/futo-org/android-keyboard/](https://github.com/futo-org/android-keyboard/)
+Tiny Board is an **unofficial, modified version of [FUTO Keyboard](https://github.com/futo-org/android-keyboard)**. It is not made, endorsed or supported by FUTO or Telegram. Please report problems with Tiny Board [here](https://github.com/gutiwayne/tiny-board/issues), not to them.
 
-The source code is hosted on our [internal GitLab](https://gitlab.futo.org/keyboard/latinime) and mirrored to [GitHub](https://github.com/futo-org/android-keyboard/). As registration is closed on our internal GitLab, we use GitHub instead for issues and pull requests.
+## What is different
 
-If you want to help translate the app, please do so via our Pontoon instance: https://i18n-keyboard.futo.org/
+- **Voice input uses TinyASR, by Telegram, instead of Whisper.** This is the main difference.
+- Dictation works in **Spanish** or **English**. It starts with the language of the keyboard, and the ES / EN buttons change it while you speak. English words inside a Spanish sentence are recognized less reliably. Other languages can still be typed, but not dictated.
+- Swipe typing uses the older algorithm already present in FUTO Keyboard. The current one depends on a GPL-3.0 library, which cannot be combined with the license of this project.
+- Its own name, icon and application ID, so it can be installed next to FUTO Keyboard.
 
-Due to custom license, pull requests to this repository require signing a [CLA](https://cla.futo.org/) which you can do after opening a PR. Contributions to the [layouts repo](https://github.com/futo-org/futo-keyboard-layouts) don't require CLA as they're Apache-2.0
+Everything else comes from FUTO Keyboard, including the option to pay FUTO for their work.
 
-Please do not submit AI-generated pull requests, as these tend to make the codebase more difficult to understand. Pull requests made with clear heavy use of AI may be closed without comment. Please also avoid using AI to write issues, and try to explain it in your own words instead.
+## Install
 
-## Layouts
+Download `tiny-board-X.Y.Z.apk` from the [latest release](https://github.com/gutiwayne/tiny-board/releases/latest) (under **Assets**) and open it on your phone, or add this repo to [Obtainium](https://obtainium.imranr.dev) to get updates automatically. Android 7.0 or later is needed. Check the file against the `.sha256` next to it.
 
-If you want to contribute layouts, check out the [layouts repo](https://github.com/futo-org/futo-keyboard-layouts).
+Releases are signed with this certificate (SHA-256):
 
-## Building
-
-When cloning the repository, you must perform a recursive clone to fetch all dependencies:
 ```
-git clone --recursive https://gitlab.futo.org/keyboard/latinime.git
+79b2ed61158b7272dd2b9bf0ee310d70d926d4dbb56a9e2e4ce1ae509b92e588
 ```
 
-If you forgot to specify recursive clone, use this to fetch submodules:
-```
-git submodule update --init --recursive
-```
+## Build
 
-You can then open the project in Android Studio and build it that way, or use gradle commands:
+You need JDK 21, the Android SDK with NDK 28.2.13676358, and [rustup](https://rustup.rs).
+
 ```
+git clone --recursive https://github.com/gutiwayne/tiny-board.git
+cd tiny-board
+./tools/tinyasr/fetch.sh    # TinyASR sources and models, pinned and checked by hash
+./tools/tinyasr/build.sh    # TinyASR library for each Android ABI
 ./gradlew assembleUnstableDebug
-./gradlew assembleStableRelease
 ```
 
-## APK signing
+## Branches
 
-For official FUTO Keyboard versions, you can verify the APK's signing key fingerprint for integrity.
+- `tiny`: Tiny Board.
+- `master`: an unmodified copy of FUTO Keyboard, used to merge its updates.
 
-```
-Signing key fingerprint for all versions except Google Play:
+## License
 
-MD5: 3A:BB:71:C6:BB:E4:92:27:B1:E3:5D:81:01:48:6A:B0
-SHA1: 5D:15:B3:6E:C9:6A:96:28:41:09:DD:62:93:0D:9C:39:9F:5F:06:43
-SHA-256: 74:3F:AD:58:64:AB:C4:26:50:0B:2D:C2:C4:7C:8A:D3:24:CB:CD:16:03:3F:80:16:99:48:41:35:63:74:F9:95
+FUTO Keyboard and the changes made here are under the [FUTO Source First License 1.1](LICENSE.md), which only allows non-commercial use and distribution. The source is public, but this is not an open-source license. TinyASR is open source, under Apache-2.0. The original AOSP keyboard code is under Apache-2.0, see [NOTICE](NOTICE). Other components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and in the credits screen of the app.
 
-```
-
-## Maven repository
-
-We have our own maven repository for a few customized dependencies and libraries. The source code for each one is available on our [Forgejo](https://code.futo.org/keyboard/-/packages)
+FUTO is a trademark of its owner. It is only used here to say where the code comes from.

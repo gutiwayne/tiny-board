@@ -21,15 +21,22 @@ val ThirdPartyList: List<ThirdPartyItem> = listOf(
         License.Apache2
     ),
     TP(
-        "OpenAI Whisper",
-        "Voice Input powered by OpenAI Whisper",
-        "https://github.com/openai/whisper",
-        "Copyright (c) 2022 OpenAI",
+        "TinyASR",
+        "Voice Input powered by TinyASR, by Telegram",
+        "https://github.com/dkaraush/tinyasr",
+        "Copyright (c) the TinyASR authors",
         License.Apache2
     ),
     TP(
+        "Silero VAD",
+        "Speech detection for Voice Input",
+        "https://github.com/snakers4/silero-vad",
+        "Copyright (c) 2020-present Silero Team",
+        License.MIT
+    ),
+    TP(
         "ggml projects",
-        "whisper.cpp, llama.cpp, ggml",
+        "llama.cpp, ggml",
         "https://ggml.ai",
         "Copyright (c) 2023 Georgi Gerganov",
         License.MIT

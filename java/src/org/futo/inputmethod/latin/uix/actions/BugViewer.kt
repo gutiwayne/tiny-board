@@ -123,9 +123,9 @@ val BugViewerAction = Action(
                             }
 
                             TextButton(onClick = {
-                                manager.getContext().openURI("mailto:keyboard@futo.org", newTask = true)
+                                manager.getContext().openURI("https://github.com/gutiwayne/tiny-board/issues", newTask = true)
                             }) {
-                                Text("Email us (include the copy)")
+                                Text("Report it (include the copy)")
                             }
                         }
                         Text(it.details, style = DebugLabel)

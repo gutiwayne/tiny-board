@@ -4,8 +4,14 @@ import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -13,8 +19,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextAlign
@@ -32,7 +39,6 @@ import org.futo.inputmethod.latin.uix.Action
 import org.futo.inputmethod.latin.uix.ActionWindow
 import org.futo.inputmethod.latin.uix.CAN_EXPAND_SPACE
 import org.futo.inputmethod.latin.uix.CloseResult
-import org.futo.inputmethod.latin.uix.DISALLOW_SYMBOLS
 import org.futo.inputmethod.latin.uix.ENABLE_SOUND
 import org.futo.inputmethod.latin.uix.KeyboardManagerForAction
 import org.futo.inputmethod.latin.uix.PREFER_BLUETOOTH
@@ -46,20 +52,15 @@ import org.futo.inputmethod.latin.uix.setSetting
 import org.futo.inputmethod.latin.uix.settings.SettingsActivity
 import org.futo.inputmethod.latin.uix.utils.ModelOutputSanitizer
 import org.futo.inputmethod.latin.xlm.UserDictionaryObserver
-import org.futo.inputmethod.updates.openURI
-import org.futo.voiceinput.shared.ModelDoesNotExistException
 import org.futo.voiceinput.shared.RecognizerView
 import org.futo.voiceinput.shared.RecognizerViewListener
 import org.futo.voiceinput.shared.RecognizerViewSettings
 import org.futo.voiceinput.shared.RecordingSettings
 import org.futo.voiceinput.shared.SoundPlayer
-import org.futo.voiceinput.shared.types.Language
-import org.futo.voiceinput.shared.types.ModelLoader
-import org.futo.voiceinput.shared.types.getLanguageFromWhisperString
+import org.futo.voiceinput.shared.tinyasr.BUILTIN_VOICE_MODELS
+import org.futo.voiceinput.shared.tinyasr.ModelManager
+import org.futo.voiceinput.shared.tinyasr.VoiceModel
 import org.futo.voiceinput.shared.ui.MicrophoneDeviceState
-import org.futo.voiceinput.shared.whisper.DecodingConfiguration
-import org.futo.voiceinput.shared.whisper.ModelManager
-import org.futo.voiceinput.shared.whisper.MultiModelRunConfiguration
 import java.util.Locale
 
 val SystemVoiceInputAction = Action(
@@ -75,26 +76,48 @@ val SystemVoiceInputAction = Action(
 
 
 @Composable
-fun NoModelInstalled(locale: Locale) {
-    val context = LocalContext.current
-    Box(modifier = Modifier
-        .fillMaxSize()
-        .clickable(
-            enabled = true,
-            onClickLabel = null,
-            onClick = {
-                context.openURI("https://keyboard.futo.tech/voice-input-models", true)
-            },
-            role = null,
-            indication = null,
-            interactionSource = remember { MutableInteractionSource() })) {
+fun LanguageNotSupported(locale: Locale) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Text(
             stringResource(
-                R.string.action_voice_input_no_model_for_language_x_installed,
+                R.string.action_voice_input_language_x_not_supported,
                 locale.getDisplayName(locale)
             ), modifier = Modifier
                 .align(Alignment.Center)
                 .padding(8.dp), textAlign = TextAlign.Center)
+    }
+}
+
+/** Chooses the language of the current dictation. */
+@Composable
+private fun LanguageSelector(
+    selected: VoiceModel,
+    onSelect: (VoiceModel) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Row {
+            BUILTIN_VOICE_MODELS.forEach { (language, model) ->
+                val isSelected = model.language == selected.language
+                val locale = Locale.forLanguageTag(language)
+                Surface(
+                    modifier = Modifier
+                        .size(56.dp, 48.dp)
+                        .padding(4.dp)
+                        .selectable(isSelected, role = Role.RadioButton) { onSelect(model) }
+                        .semantics { contentDescription = locale.getDisplayLanguage(locale) },
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                ) {
+                    Box(contentAlignment = Alignment.Center) { Text(language.uppercase(Locale.ROOT)) }
+                }
+            }
+        }
     }
 }
 
@@ -115,15 +138,17 @@ class VoiceInputPersistentState(val manager: KeyboardManagerForAction) : Persist
 
 private class VoiceInputActionWindow(
     val manager: KeyboardManagerForAction, val state: VoiceInputPersistentState,
-    val model: ModelLoader, val locales: List<Locale>
+    keyboardModel: VoiceModel, val locales: List<Locale>
 ) : ActionWindow(), RecognizerViewListener {
     val context = manager.getContext()
+
+    // Starts with the language of the keyboard
+    private val model = mutableStateOf(keyboardModel)
 
     private var shouldPlaySounds: Boolean = false
     private fun loadSettings(): RecognizerViewSettings {
         val enableSound = context.getSetting(ENABLE_SOUND)
         val verboseFeedback = false//context.getSetting(VERBOSE_PROGRESS)
-        val disallowSymbols = context.getSetting(DISALLOW_SYMBOLS)
         val useBluetoothAudio = context.getSetting(PREFER_BLUETOOTH)
         val requestAudioFocus = context.getSetting(AUDIO_FOCUS)
         val canExpandSpace = context.getSetting(CAN_EXPAND_SPACE)
@@ -131,10 +156,7 @@ private class VoiceInputActionWindow(
         val usePersonalDict = context.getSetting(USE_PERSONAL_DICT)
         val animateBubble = context.getSetting(ANIMATE_BUBBLE)
 
-        val primaryModel = model
-        val languageSpecificModels = mutableMapOf<Language, ModelLoader>()
-        val allowedLanguages = locales.mapNotNull { getLanguageFromWhisperString(it.language) }.toSet()
-        val glossary = if(usePersonalDict) {
+        val personalWords = if(usePersonalDict) {
             state.userDictionaryObserver.getWords(locales).filter { it.shortcut.isNullOrEmpty() }.map { it.word }
         } else {
             emptyList()
@@ -146,15 +168,8 @@ private class VoiceInputActionWindow(
             shouldShowInlinePartialResult = false,
             shouldShowVerboseFeedback = verboseFeedback,
             shouldAnimateBubble = animateBubble,
-            modelRunConfiguration = MultiModelRunConfiguration(
-                primaryModel = primaryModel,
-                languageSpecificModels = languageSpecificModels
-            ),
-            decodingConfiguration = DecodingConfiguration(
-                glossary = glossary,
-                languages = allowedLanguages,
-                suppressSymbols = disallowSymbols
-            ),
+            model = { model.value },
+            personalWords = personalWords,
             recordingConfiguration = RecordingSettings(
                 preferBluetoothMic = useBluetoothAudio,
                 requestAudioFocus = requestAudioFocus,
@@ -165,25 +180,19 @@ private class VoiceInputActionWindow(
     }
 
     private var recognizerView: MutableState<RecognizerView?> = mutableStateOf(null)
-    private var modelException: MutableState<ModelDoesNotExistException?> = mutableStateOf(null)
 
     private val initJob = manager.getLifecycleScope().launch(Dispatchers.Default) {
         yield()
         val settings = loadSettings()
 
         yield()
-        val recognizerView = try {
-            RecognizerView(
-                context = manager.getContext(),
-                listener = this@VoiceInputActionWindow,
-                settings = settings,
-                lifecycleScope = manager.getLifecycleScope(),
-                modelManager = state.modelManager
-            )
-        } catch(e: ModelDoesNotExistException) {
-            modelException.value = e
-            return@launch
-        }
+        val recognizerView = RecognizerView(
+            context = manager.getContext(),
+            listener = this@VoiceInputActionWindow,
+            settings = settings,
+            lifecycleScope = manager.getLifecycleScope(),
+            modelManager = state.modelManager
+        )
 
         this@VoiceInputActionWindow.recognizerView.value = recognizerView
 
@@ -195,11 +204,6 @@ private class VoiceInputActionWindow(
     }
 
     private var inputTransaction = manager.createInputTransaction()
-
-    @Composable
-    private fun ModelDownloader(modelException: ModelDoesNotExistException) {
-        NoModelInstalled(locales.firstOrNull() ?: Locale.ROOT)
-    }
 
     @Composable
     override fun windowName(): String {
@@ -222,9 +226,16 @@ private class VoiceInputActionWindow(
             }) {
             Box(modifier = Modifier.align(Alignment.Center)) {
                 when {
-                    modelException.value != null -> ModelDownloader(modelException.value!!)
                     recognizerView.value != null -> recognizerView.value!!.Content()
                 }
+            }
+
+            if (recognizerView.value?.isRecording == true) {
+                LanguageSelector(
+                    selected = model.value,
+                    onSelect = { model.value = it },
+                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
+                )
             }
         }
     }
@@ -298,7 +309,7 @@ private class VoiceInputNoModelWindow(val locale: Locale) : ActionWindow() {
 
     @Composable
     override fun WindowContents(keyboardShown: Boolean) {
-        NoModelInstalled(locale)
+        LanguageNotSupported(locale)
     }
 }
 
@@ -310,14 +321,14 @@ val VoiceInputAction = Action(icon = R.drawable.mic_fill,
     windowImpl = { manager, persistentState ->
         val locales = manager.getActiveLocales()
 
-        val model = ResourceHelper.tryFindingVoiceInputModelForLocale(manager.getContext(), locales.firstOrNull() ?: Locale.ROOT)
+        val model = ResourceHelper.findVoiceModelForLocale(locales.firstOrNull() ?: Locale.ROOT)
 
         if(model == null) {
             VoiceInputNoModelWindow(locales.firstOrNull() ?: Locale.ROOT)
         } else {
             VoiceInputActionWindow(
                 manager = manager, state = persistentState as VoiceInputPersistentState,
-                locales = locales, model = model
+                locales = locales, keyboardModel = model
             )
         }
     }

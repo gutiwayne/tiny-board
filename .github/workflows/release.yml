@@ -1,0 +1,88 @@
+name: Release
+
+# Builds the signed APK and a draft release when a tag is pushed, e.g.: git tag v1.0.0 && git push origin v1.0.0
+# The draft is published by hand once that APK has been tested.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # manual run: builds and verifies the signed APK as an artifact, no release
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BRANCH_NAME: tiny
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install the Android packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.1" "build-tools;37.0.0" "ndk;28.2.13676358" > /dev/null
+      - name: Version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "::error::The tag must look like v1.2.3"; exit 1; }
+            echo "VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+            echo "VERSION_CODE=$((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]))" >> "$GITHUB_ENV"
+          else
+            echo "VERSION_NAME=test-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+            echo "VERSION_CODE=1" >> "$GITHUB_ENV"
+          fi
+      - name: TinyASR
+        run: |
+          ./tools/tinyasr/fetch.sh
+          ./tools/tinyasr/build.sh
+      - name: Build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "::error::Missing secret SIGNING_KEYSTORE_BASE64"; exit 1; }
+          trap 'rm -f key.jks keystore.properties' EXIT
+          echo "$KEYSTORE_BASE64" | base64 -d > key.jks
+          printf 'storeFile=key.jks\nkeyAlias=tinyboard\nstorePassword=%s\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
+          ./gradlew --no-daemon assembleStableRelease
+      - name: Check the APK
+        id: apk
+        run: |
+          out="tiny-board-$VERSION_NAME.apk"
+          cp "$(find build/outputs/apk/stable/release -name '*.apk' | head -n 1)" "$out"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$out" | tee signature.txt
+          if grep -q 'CN=Android Debug' signature.txt; then echo "::error::Signed with the debug key"; exit 1; fi
+          unzip -l "$out" > files.txt
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do grep "lib/$abi/libtinyasr_jni.so" files.txt; done
+          if grep -iE 'swipe_jni|whisper|futo-swipe|tiny_en' files.txt; then
+            echo "::error::Removed components are still in the APK"; exit 1
+          fi
+          sha256sum "$out" > "$out.sha256"
+          echo "file=$out" >> "$GITHUB_OUTPUT"
+          echo "cert=$(grep -m1 'SHA-256 digest' signature.txt | awk '{print $NF}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tiny-board
+          path: |
+            ${{ steps.apk.outputs.file }}
+            ${{ steps.apk.outputs.file }}.sha256
+          retention-days: 14
+      - name: Create the draft release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<NOTES
+          Tiny Board is an unofficial, modified version of FUTO Keyboard with offline Spanish and English dictation.
+
+          - Signing certificate SHA-256 fingerprint: \`${{ steps.apk.outputs.cert }}\`
+          - Verify the APK with \`${{ steps.apk.outputs.file }}.sha256\`.
+          NOTES
+          gh release create --draft "$GITHUB_REF_NAME" "${{ steps.apk.outputs.file }}" "${{ steps.apk.outputs.file }}.sha256" \
+            --title "Tiny Board ${GITHUB_REF_NAME#v}" --notes-file notes.md

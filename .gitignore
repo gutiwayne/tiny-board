@@ -13,3 +13,6 @@ java/res/raw/mozc.data
 java/src/org/futo/inputmethod/keyboard/internal/KeyboardTextsTable.java
 
 atl/
+# TinyASR sources and models, see tools/tinyasr/fetch.sh
+native/tinyasr/
+voiceinput-shared/src/main/assets/tinyasr/

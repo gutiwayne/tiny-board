@@ -1,0 +1,25 @@
+name: TinyASR probe
+
+on:
+  push:
+    branches: ["feature/**"]
+    paths: ["tools/tinyasr/**", ".github/workflows/asr-probe.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: ./tools/tinyasr/fetch.sh
+      - name: Build
+        run: |
+          rustc --version
+          cargo build --release --features c-api --manifest-path native/tinyasr/src/Cargo.toml
+          gcc -O2 -Inative/tinyasr/src/include tools/tinyasr/probe/probe.c native/tinyasr/src/target/release/libtinyasr.a -lm -lpthread -ldl -o probe
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg && python3 -m venv venv && venv/bin/pip -q install piper-tts
+      - run: venv/bin/python tools/tinyasr/probe/run.py | tee -a "$GITHUB_STEP_SUMMARY"

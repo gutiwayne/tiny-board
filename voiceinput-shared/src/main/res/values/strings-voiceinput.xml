@@ -25,28 +25,14 @@
     <!-- Verbose mode string to indicate the voice recognition model has switched to decoding mode and is outputting text. Must be fairly short. -->
     <string name="decoding">Decoding started…</string>
 
-    <!-- String to indicate that a language has been detected for which we have a better voice recognition model, so we are switching models for the detected language. Must be fairly short. -->
-    <string name="switching_model">Switching language…</string>
-
     <!-- Generic string to indicate the voice recognition model is processing the recorded audio. Must be fairly short. -->
     <string name="processing">Processing…</string>
 
     <!-- Generic string to indicate the voice recognition model is initializing. Must be fairly short. -->
     <string name="initializing">Initializing…</string>
 
-    <!-- Model name for the tiny english model -->
-    <string name="tiny_en_name">English-39 (default)</string>
-    <!-- Model name for the base english model -->
-    <string name="base_en_name">English-74 (slower, more accurate)</string>
-    <!-- Model name for the small english model -->
-    <string name="small_en_name">English-244 (slow)</string>
-
-    <!-- Model name for the tiny model -->
-    <string name="tiny_name">Multilingual-39 (less accurate)</string>
-    <!-- Model name for the base model -->
-    <string name="base_name">Multilingual-74 (default)</string>
-    <!-- Model name for the small model -->
-    <string name="small_name">Multilingual-244 (slow)</string>
+    <!-- Name of the built-in voice recognition model -->
+    <string name="tinyasr_model_name" translatable="false">TinyASR</string>
 
     <!-- Indicates that a bluetooth mic is being used -->
     <string name="using_bluetooth_mic">Using Bluetooth mic (%1$s)</string>

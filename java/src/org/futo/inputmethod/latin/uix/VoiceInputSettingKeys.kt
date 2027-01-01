@@ -24,11 +24,6 @@ val ENABLE_MULTILINGUAL = SettingsKey(
     default = false
 )
 
-val DISALLOW_SYMBOLS = SettingsKey(
-    key = booleanPreferencesKey("disallow_symbols"),
-    default = true
-)
-
 val PREFER_BLUETOOTH = SettingsKey(
     key = booleanPreferencesKey("prefer_bluetooth_recording"),
     default = false

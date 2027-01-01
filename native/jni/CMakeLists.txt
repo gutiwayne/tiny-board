@@ -87,4 +87,18 @@ if(NOT EXT_BUILD)
             jni_latinime_common_static
             log
             dl)
+
+    # ------------------------------------------------------------------
+    # Shared library: libtinyasr_jni.so (voice recognition)
+    # ------------------------------------------------------------------
+    set(TINYASR_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../tinyasr)
+    set(TINYASR_LIB ${TINYASR_DIR}/prebuilt/${ANDROID_ABI}/libtinyasr.a)
+    if(NOT EXISTS ${TINYASR_LIB})
+        message(FATAL_ERROR "${TINYASR_LIB} is missing, run tools/tinyasr/build.sh first")
+    endif()
+
+    add_library(tinyasr_jni SHARED ${CMAKE_CURRENT_SOURCE_DIR}/tinyasr_jni.cpp)
+    target_include_directories(tinyasr_jni PRIVATE ${TINYASR_DIR}/src/include)
+    target_link_libraries(tinyasr_jni ${TINYASR_LIB} m dl)
+    target_link_options(tinyasr_jni PRIVATE -Wl,--exclude-libs,ALL -Wl,--gc-sections)
 endif()

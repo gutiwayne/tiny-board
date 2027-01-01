@@ -29,20 +29,16 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
-import org.futo.voiceinput.shared.ggml.InferenceCancelledException
-import org.futo.voiceinput.shared.ggml.InvalidModelException
 import org.futo.voiceinput.shared.types.AudioRecognizerListener
 import org.futo.voiceinput.shared.types.InferenceState
-import org.futo.voiceinput.shared.types.Language
 import org.futo.voiceinput.shared.types.MagnitudeState
 import org.futo.voiceinput.shared.types.ModelInferenceCallback
-import org.futo.voiceinput.shared.types.ModelLoader
+import org.futo.voiceinput.shared.tinyasr.InferenceCancelledException
+import org.futo.voiceinput.shared.tinyasr.InvalidModelException
+import org.futo.voiceinput.shared.tinyasr.ModelManager
+import org.futo.voiceinput.shared.tinyasr.VoiceModel
+import org.futo.voiceinput.shared.tinyasr.VoiceModelRunner
 import org.futo.voiceinput.shared.ui.MicrophoneDeviceState
-import org.futo.voiceinput.shared.whisper.DecodingConfiguration
-import org.futo.voiceinput.shared.whisper.ModelManager
-import org.futo.voiceinput.shared.whisper.MultiModelRunConfiguration
-import org.futo.voiceinput.shared.whisper.MultiModelRunner
-import org.futo.voiceinput.shared.whisper.isBlankResult
 import java.nio.FloatBuffer
 import java.nio.ShortBuffer
 import kotlin.math.min
@@ -85,12 +81,10 @@ data class RecordingSettings(
 )
 
 data class AudioRecognizerSettings(
-    val modelRunConfiguration: MultiModelRunConfiguration,
-    val decodingConfiguration: DecodingConfiguration,
+    val model: () -> VoiceModel, // Read when the recording ends, so it can change until then
+    val personalWords: List<String>,
     val recordingConfiguration: RecordingSettings
 )
-
-class ModelDoesNotExistException(val models: List<ModelLoader>) : Throwable()
 
 class AudioRecognizer(
     private val context: Context,
@@ -102,7 +96,7 @@ class AudioRecognizer(
     private var isRecording = false
     private var recorder: AudioRecord? = null
 
-    private val modelRunner = MultiModelRunner(modelManager)
+    private val modelRunner = VoiceModelRunner(modelManager)
 
     private val canExpandSpace = settings.recordingConfiguration.canExpandSpace
     private val useVAD = settings.recordingConfiguration.useVADAutoStop
@@ -192,29 +186,6 @@ class AudioRecognizer(
         }
     }
 
-    @Throws(ModelDoesNotExistException::class)
-    private fun verifyModelsExist() {
-        val modelsThatDoNotExist = mutableListOf<ModelLoader>()
-
-        if (!settings.modelRunConfiguration.primaryModel.exists(context)) {
-            modelsThatDoNotExist.add(settings.modelRunConfiguration.primaryModel)
-        }
-
-        for (model in settings.modelRunConfiguration.languageSpecificModels.values) {
-            if (!model.exists(context)) {
-                modelsThatDoNotExist.add(model)
-            }
-        }
-
-        if (modelsThatDoNotExist.isNotEmpty()) {
-            throw ModelDoesNotExistException(modelsThatDoNotExist)
-        }
-    }
-
-    init {
-        verifyModelsExist()
-    }
-
     fun reset() {
         recorder?.stop()
         recorderJob?.cancel()
@@ -293,7 +264,7 @@ class AudioRecognizer(
     }
 
     private suspend fun preloadModels() {
-        modelRunner.preload(settings.modelRunConfiguration)
+        modelRunner.preload(settings.model())
     }
 
     private fun expandSpaceIfAllowed(): Boolean {
@@ -530,12 +501,7 @@ class AudioRecognizer(
             listener.decodingStatus(state)
         }
 
-        override fun languageDetected(language: Language) {
-            listener.languageDetected(language)
-        }
-
         override fun partialResult(string: String) {
-            if(isBlankResult(string)) return
             listener.partialResult(string)
         }
     }
@@ -554,25 +520,23 @@ class AudioRecognizer(
         val outputText = try {
              modelRunner.run(
                 floatArray,
-                settings.modelRunConfiguration,
-                settings.decodingConfiguration,
+                settings.model(),
+                settings.personalWords,
                 runnerCallback
             ).trim()
         }catch(e: InferenceCancelledException) {
             yield()
             return
-        }
-
-        val text = when {
-            isBlankResult(outputText) -> ""
-            else -> outputText
+        }catch(e: InvalidModelException) {
+            withContext(Dispatchers.Main) { listener.modelLoadingFailed() }
+            return
         }
 
         yield()
         lifecycleScope.launch {
             withContext(Dispatchers.Main) {
                 yield()
-                listener.finished(text)
+                listener.finished(outputText)
             }
         }
     }

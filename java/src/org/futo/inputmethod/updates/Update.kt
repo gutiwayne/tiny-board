@@ -96,13 +96,7 @@ fun Context.openURI(uri: String, newTask: Boolean = false) {
 }
 
 fun Context.openManualUpdateCheck() {
-    openURI("https://keyboard.futo.tech/manual_update?version=${BuildConfig.VERSION_CODE}&build=${BuildConfig.FLAVOR}".let {
-        if(BuildConfig.BRANCH != "master") {
-            it + "&branch=${BuildConfig.BRANCH}&name=${BuildConfig.VERSION_NAME}"
-        } else {
-            it
-        }
-    }, newTask = true)
+    openURI("https://github.com/gutiwayne/tiny-board/releases/latest", newTask = true)
 }
 
 @Composable
@@ -145,7 +139,7 @@ fun ConditionalUpdate(navController: NavHostController = rememberNavController()
 
 val dismissedMigrateUpdateNotice = SettingsKey(
     key = booleanPreferencesKey("dismissedMigrateFdroidObtainiumNotice"),
-    default = BuildConfig.IS_PLAYSTORE_BUILD
+    default = true // About FUTO's own downloads, does not apply to Tiny Board
 )
 
 @Composable

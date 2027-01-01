@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [tiny, "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: dev-${{ github.run_number }}
+      BRANCH_NAME: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+      - name: Install the Android packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
+      - name: Unit tests
+        run: ./gradlew --no-daemon :voiceinput-shared:testDebugUnitTest
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: dev-${{ github.run_number }}
+      BRANCH_NAME: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+      - name: Install the Android packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.1" "build-tools;37.0.0" "ndk;28.2.13676358" > /dev/null
+      - name: TinyASR
+        run: |
+          ./tools/tinyasr/fetch.sh
+          ./tools/tinyasr/build.sh
+      - name: Build
+        run: ./gradlew --no-daemon assembleUnstableDebug
+      - name: Check the APK
+        run: |
+          apk=$(find build/outputs/apk -name '*.apk' | head -n 1)
+          ls -l "$apk"
+          unzip -l "$apk" > files.txt
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            grep "lib/$abi/libtinyasr_jni.so" files.txt
+          done
+          grep 'assets/tinyasr/' files.txt
+          if grep -iE 'swipe_jni|whisper|futo-swipe|tiny_en' files.txt; then
+            echo "::error::Removed components are still in the APK"; exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tiny-board-debug
+          path: build/outputs/apk/**/*.apk
+          retention-days: 7

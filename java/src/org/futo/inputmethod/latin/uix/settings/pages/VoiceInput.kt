@@ -11,7 +11,6 @@ import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.uix.ANIMATE_BUBBLE
 import org.futo.inputmethod.latin.uix.AUDIO_FOCUS
 import org.futo.inputmethod.latin.uix.CAN_EXPAND_SPACE
-import org.futo.inputmethod.latin.uix.DISALLOW_SYMBOLS
 import org.futo.inputmethod.latin.uix.ENABLE_SOUND
 import org.futo.inputmethod.latin.uix.PREFER_BLUETOOTH
 import org.futo.inputmethod.latin.uix.SYSTEM_VOICE_INPUT_PACKAGE
@@ -147,11 +146,6 @@ val VoiceInputMenu = UserSettingsMenu(
             title = R.string.voice_input_settings_audio_focus,
             subtitle = R.string.voice_input_settings_audio_focus_subtitle,
             setting = AUDIO_FOCUS
-        ).copy(visibilityCheck = visibilityCheckNotSystemVoiceInput),
-
-        userSettingToggleDataStore(
-            title = R.string.voice_input_settings_suppress_symbols,
-            setting = DISALLOW_SYMBOLS
         ).copy(visibilityCheck = visibilityCheckNotSystemVoiceInput),
 
         userSettingToggleDataStore(

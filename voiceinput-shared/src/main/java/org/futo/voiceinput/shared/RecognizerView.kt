@@ -20,24 +20,22 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleCoroutineScope
 import org.futo.voiceinput.shared.types.AudioRecognizerListener
 import org.futo.voiceinput.shared.types.InferenceState
-import org.futo.voiceinput.shared.types.Language
 import org.futo.voiceinput.shared.types.MagnitudeState
 import org.futo.voiceinput.shared.ui.InnerRecognize
 import org.futo.voiceinput.shared.ui.MicrophoneDeviceState
 import org.futo.voiceinput.shared.ui.PartialDecodingResult
 import org.futo.voiceinput.shared.ui.RecognizeLoadingCircle
 import org.futo.voiceinput.shared.ui.RecognizeMicError
-import org.futo.voiceinput.shared.whisper.DecodingConfiguration
-import org.futo.voiceinput.shared.whisper.ModelManager
-import org.futo.voiceinput.shared.whisper.MultiModelRunConfiguration
+import org.futo.voiceinput.shared.tinyasr.ModelManager
+import org.futo.voiceinput.shared.tinyasr.VoiceModel
 
 data class RecognizerViewSettings(
     val shouldShowVerboseFeedback: Boolean,
     val shouldShowInlinePartialResult: Boolean,
     val shouldAnimateBubble: Boolean,
 
-    val modelRunConfiguration: MultiModelRunConfiguration,
-    val decodingConfiguration: DecodingConfiguration,
+    val model: () -> VoiceModel,
+    val personalWords: List<String>,
     val recordingConfiguration: RecordingSettings
 )
 
@@ -46,7 +44,6 @@ private val VerboseAnnotations = hashMapOf(
     InferenceState.LoadingModel to R.string.loading_model,
     InferenceState.Encoding to R.string.processing,
     InferenceState.DecodingLanguage to R.string.decoding,
-    InferenceState.SwitchingModel to R.string.switching_model,
     InferenceState.DecodingStarted to R.string.decoding
 )
 
@@ -55,7 +52,6 @@ private val DefaultAnnotations = hashMapOf(
     InferenceState.LoadingModel to R.string.processing,
     InferenceState.Encoding to R.string.processing,
     InferenceState.DecodingLanguage to R.string.processing,
-    InferenceState.SwitchingModel to R.string.switching_model,
     InferenceState.DecodingStarted to R.string.processing
 )
 
@@ -99,6 +95,8 @@ class RecognizerView(
         deviceName = "",
         bluetoothPreferredByUser = false
     ))
+
+    val isRecording: Boolean get() = currentViewState.value == CurrentView.InnerRecognize
 
     @Composable
     fun Content() {
@@ -166,10 +164,6 @@ class RecognizerView(
 
         override fun finished(result: String) {
             listener.finished(result)
-        }
-
-        override fun languageDetected(language: Language) {
-            // TODO
         }
 
         override fun modelLoadingFailed() {
@@ -243,8 +237,8 @@ class RecognizerView(
         modelManager = modelManager,
         listener = audioRecognizerListener,
         settings = AudioRecognizerSettings(
-            modelRunConfiguration = settings.modelRunConfiguration,
-            decodingConfiguration = settings.decodingConfiguration,
+            model = settings.model,
+            personalWords = settings.personalWords,
             recordingConfiguration = settings.recordingConfiguration
         )
     )

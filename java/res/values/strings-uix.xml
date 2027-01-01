@@ -48,6 +48,7 @@
     <string name="action_voice_input_title">Voice Input</string>
     <!-- Same as the one above but it uses the device's default system voice input instead of the built-in -->
     <string name="action_system_voice_input_title">Voice Input (System)</string>
+    <string name="action_voice_input_language_x_not_supported">Dictation is not available in <xliff:g name="language" example="français">%s</xliff:g>. Switch the keyboard to Spanish or English to dictate.</string>
     <string name="action_voice_input_no_model_for_language_x_installed">No voice input model installed for <xliff:g name="language" example="español">%s</xliff:g>, tap to check options?</string>
     <string name="action_voice_input_open_settings_button_to_grant_microphone_permission">Please go to Permissions, and enable Microphone permission to use voice input</string>
 
@@ -366,7 +367,7 @@
     <string name="resource_importer_select_language">Select the language to import for:</string>
     <string name="resource_importer_warning_language_missing">This file appears to be intended for a language (%1$s) which is not enabled in settings</string>
     <string name="resource_importer_warning_cfg_backup_is_destructive2">Are you sure you want to import this configuration backup? This will replace all of your settings, personal dictionary (system-wide), learned dictionary words, any imported resources, and more. If you’re unsure, make another backup before this.</string>
-    <string name="resource_importer_warning_cfg_backup_newer_version">This configuration backup was created by a newer version of FUTO Keyboard, and it might not import properly. Try updating FUTO Keyboard first.</string>
+    <string name="resource_importer_warning_cfg_backup_newer_version">This configuration backup was created by a newer version of Tiny Board, and it might not import properly. Try updating Tiny Board first.</string>
 
     <string name="settings_export_configuration_title">Settings Backup</string>
     <string name="settings_export_configuration">Export configuration</string>
@@ -517,7 +518,7 @@
     <string name="theme_settings_custom_theme_delete_cancel">Cancel</string>
     <string name="theme_settings_add_new_theme">Add new theme</string>
     <string name="theme_settings_add_new_theme_question">Create a new theme from a picture, or add a downloaded ZIP theme?</string>
-    <string name="theme_settings_warning_newer_version">This theme may require a newer version of FUTO Keyboard than the one you have. If you\'re a theme developer, check the error log below.</string>
+    <string name="theme_settings_warning_newer_version">This theme may require a newer version of Tiny Board than the one you have. If you\'re a theme developer, check the error log below.</string>
     <string name="theme_settings_visit_theme_store">Explore themes online</string>
 
     <!-- Theme customizer -->
@@ -645,15 +646,17 @@
     <string name="setup_step_1">Setup - Step 1</string>
     <string name="setup_step_2">Setup - Step 2</string>
     <string name="setup_step_3">Setup - Step 3</string>
-    <string name="setup_welcome_text">Welcome to FUTO Keyboard! It\'s still being developed so it may lack certain features or languages. We appreciate your patience and understanding.\n\nTo get started, enable FUTO Keyboard as an input method.</string>
+    <string name="setup_welcome_text">Welcome to Tiny Board! It\'s still being developed so it may lack certain features or languages. We appreciate your patience and understanding.\n\nTo get started, enable Tiny Board as an input method.</string>
     <string name="setup_open_input_settings">Open Input Method Settings</string>
     <string name="setup_warning_multiple_versions">Warning: You seem to have both Play Store and Standalone versions installed, we only recommend installing one</string>
-    <string name="setup_active_input_method">Please select FUTO Keyboard as your active input method.</string>
+    <string name="setup_active_input_method">Please select Tiny Board as your active input method.</string>
     <string name="setup_switch_input_methods">Switch Input Methods</string>
 
     <!-- Credits menu -->
     <string name="credits_menu_title">Credits</string>
-    <string name="credits_menu_header_text">Thanks to these people for helping make FUTO Keyboard a great app!</string>
+    <!-- Shown at the top of the credits screen -->
+    <string name="credits_menu_fork_notice">Tiny Board is an unofficial, modified version of FUTO Keyboard. It is not made, endorsed or supported by FUTO.</string>
+    <string name="credits_menu_header_text">Thanks to these people for helping make Tiny Board a great app!</string>
     <string name="credits_menu_team_translators_title">Translators</string>
     <string name="credits_menu_team_keyboard_layouts_title">Layout contributors</string>
     <string name="credits_menu_team_code_title">Code contributors</string>

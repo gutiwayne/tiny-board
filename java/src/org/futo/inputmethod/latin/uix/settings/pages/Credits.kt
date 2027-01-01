@@ -222,7 +222,7 @@ val CreditsScreenLite = UserSettingsMenu(
             title = (R.string.credits_menu_contribute_code_button),
             style = NavigationItemStyle.Misc,
             navigate = {
-                it.context.openURI("https://github.com/futo-org/android-keyboard/")
+                it.context.openURI("https://github.com/gutiwayne/tiny-board")
             })
 
     )
@@ -242,6 +242,8 @@ fun CreditsScreen(navController: NavHostController = rememberNavController()) {
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            ParagraphText(stringResource(R.string.credits_menu_fork_notice))
+
             Text(
                 stringResource(R.string.credits_menu_header_text),
                 style = Typography.Body.RegularMl
